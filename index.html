@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Medicare Chatbot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+          --green: #1fa463;
+          --light-green: #e9f9ef;
+          --white: #ffffff;
+          --bg: #f6fff9;
+          --radius: 16px;
+          --shadow: 0 8px 20px rgba(31,164,99,0.15);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+          font-family: "Inter", sans-serif;
+          background: var(--bg);
+          display: flex; flex-direction: column;
+          align-items: center; justify-content: center;
+          height: 100vh; overflow: hidden;
+        }
+        .chat-container {
+          width: 100%; max-width: 430px; height: 90vh;
+          background: var(--white);
+          border-radius: var(--radius);
+          box-shadow: var(--shadow);
+          display: flex; flex-direction: column; overflow: hidden;
+        }
+        .chat-header {
+          background: var(--green);
+          color: white; text-align: center;
+          padding: 14px; font-weight: 700;
+          font-size: 18px; letter-spacing: 0.5px;
+        }
+        .lang-select {
+          background: var(--light-green);
+          display: flex; justify-content: center;
+          gap: 6px; padding: 8px; border-bottom: 1px solid #d8f3e0;
+          flex-wrap: wrap;
+        }
+        .lang-select button {
+          background: white; border: 1px solid #a8e4bf;
+          border-radius: 20px; padding: 5px 10px;
+          cursor: pointer; font-size: 13px;
+          transition: all 0.2s;
+        }
+        .lang-select button.active {
+          background: var(--green);
+          color: white; border-color: var(--green);
+        }
+        .chat-box {
+          flex: 1; padding: 14px; overflow-y: auto;
+          display: flex; flex-direction: column;
+          gap: 10px; scroll-behavior: smooth;
+        }
+        .msg {
+          max-width: 80%; padding: 10px 14px;
+          border-radius: 16px; font-size: 14px; line-height: 1.4;
+        }
+        .user {
+          align-self: flex-end;
+          background: var(--green); color: white;
+          border-bottom-right-radius: 4px;
+        }
+        .bot {
+          align-self: flex-start;
+          background: var(--light-green);
+          color: #033d1f; border-bottom-left-radius: 4px;
+        }
+        .chat-input {
+          display: flex; border-top: 1px solid #d8f3e0;
+        }
+        .chat-input input {
+          flex: 1; border: none; padding: 12px;
+          font-size: 14px; outline: none;
+        }
+        .chat-input button {
+          background: var(--green);
+          color: white; border: none;
+          padding: 12px 18px; cursor: pointer;
+          font-weight: 600; transition: background 0.2s;
+        }
+        .chat-input button:hover { background: #18854f; }
+        @media(max-width: 600px) {
+          .chat-container { height: 95vh; border-radius: 0; }
+        }
+    </style>
+</head>
+<body>
+<div class="chat-container">
+    <div class="chat-header">💚 Medicare Chatbot</div>
+    <div class="lang-select">
+        <button class="active" data-lang="en">English</button>
+        <button data-lang="ta">தமிழ்</button>
+        <button data-lang="hi">हिन्दी</button>
+        <button data-lang="bn">বাংলা</button>
+        <button data-lang="mr">मराठी</button>
+    </div>
+    <div id="chatBox" class="chat-box"></div>
+    <div class="chat-input">
+        <input id="userInput" type="text" placeholder="Type your message..." />
+        <button id="sendBtn">Send</button>
+    </div>
+</div>
+
+<script>
+    const chatBox = document.getElementById("chatBox");
+    const userInput = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const langBtns = document.querySelectorAll(".lang-select button");
+    let currentLang = "en";
+
+    const replies = {
+      en: {
+        greet: "Hello! I'm Medicare 🌿 — your multilingual health assistant. Ask me about any common illness or remedy.",
+        diseases: {
+          fever: "🤒 Fever — Rest, drink fluids, and check temperature. Paracetamol 500mg can be used (consult doctor if it persists).",
+          cold: "🤧 Cold — Warm fluids, steam inhalation, rest. For congestion, Cetirizine or steam helps.",
+          headache: "💊 Headache — Rest, hydrate, Paracetamol if needed.",
+          stomach: "🥴 Stomach Ache — Light meals, avoid spicy food. Antacids like Gelusil or Digene help.",
+          cough: "😷 Cough — Warm water, honey with ginger. Dextromethorphan syrup may help.",
+          sorethroat: "🗣️ Sore Throat — Gargle warm salt water, lozenges, honey tea.",
+          bodypain: "💪 Body Pain — Rest, light stretches. Paracetamol or Ibuprofen can be used.",
+          diarrhea: "🚰 Diarrhea — ORS and fluids. Avoid dairy; consult doctor if severe.",
+          acidity: "🔥 Acidity — Avoid oily food, eat on time. Rantac or Eno can help.",
+          allergy: "🤧 Allergy — Avoid triggers, use Cetirizine or antihistamines."
+        },
+        default: "I'm here to help. Please describe your symptom or say 'hi'."
+      },
+      ta: {
+        greet: "வணக்கம்! நான் மெடிகேர் 🌿 — உங்களுக்கு உதவும் ஆரோக்கிய உதவியாளர். நோய் அல்லது மருந்து பற்றிக் கேளுங்கள்.",
+        diseases: {
+          fever: "🤒 காய்ச்சல் — ஓய்வு எடுக்கவும், நீர் பருகவும். பாராசிடமால் 500மி.கி எடுத்துக்கொள்ளலாம் (மருத்துவரை பார்க்கவும்).",
+          cold: "🤧 குளிர் — சூடான நீர், ஆவி, ஓய்வு. மூச்சுத் திணறல் இருந்தால் மருத்துவரை காணவும்.",
+          headache: "💊 தலைவலி — அமைதியான இடத்தில் ஓய்வு, நீர் பருகல், பாராசிடமால் உதவும்.",
+          stomach: "🥴 வயிற்று வலி — காரமான உணவு தவிர்க்கவும், ஜெலுசில் அல்லது டிஜின் உதவும்.",
+          cough: "😷 இருமல் — தேன், இஞ்சி, சூடான நீர். உலர் இருமல் இருந்தால் சிறிது சிரப் உதவும்.",
+          sorethroat: "🗣️ தொண்டை வலி — உப்பு நீரால் கரகரப்பு, தேநீர் குடிக்கவும்.",
+          bodypain: "💪 உடல் வலி — ஓய்வு, பாராசிடமால் அல்லது ஐபுபுரோபன் உதவும்.",
+          diarrhea: "🚰 வயிற்றுப்போக்கு — ORS, நீர் பருகல். கடுமையாக இருந்தால் மருத்துவரை பார்க்கவும்.",
+          acidity: "🔥 அமிலம் — எண்ணெய் உணவுகள் தவிர்க்கவும், ராண்டாக் அல்லது ஈனோ உதவும்.",
+          allergy: "🤧 அலர்ஜி — காரணிகளைத் தவிர்க்கவும், செடிரிசின் உதவும்."
+        },
+        default: "உங்கள் அறிகுறிகளை சொல்லுங்கள் அல்லது 'ஹாய்' என்று தொடங்குங்கள்."
+      },
+      hi: {
+        greet: "नमस्ते! मैं मेडिकेयर 🌿 — आपका स्वास्थ्य सहायक हूँ। किसी भी आम बीमारी या उपाय के बारे में पूछें।",
+        diseases: {
+          fever: "🤒 बुखार — आराम करें, तरल पिएँ, पैरासिटामोल 500mg ले सकते हैं (अगर बना रहे तो डॉक्टर से मिलें)।",
+          cold: "🤧 सर्दी — गरम पानी, भाप, आराम करें। सेटीरीज़िन मदद कर सकता है।",
+          headache: "💊 सिरदर्द — शांत जगह आराम करें, पानी पिएँ, पैरासिटामोल ले सकते हैं।",
+          stomach: "🥴 पेट दर्द — हल्का भोजन, मसालेदार भोजन से बचें। जेलुसिल या डीजीन लें।",
+          cough: "😷 खाँसी — गर्म पानी, अदरक-शहद। सूखी खाँसी के लिए सिरप लें।",
+          sorethroat: "🗣️ गले में दर्द — गुनगुने पानी से गरारे करें, शहद वाली चाय पिएँ।",
+          bodypain: "💪 शरीर दर्द — आराम करें, पैरासिटामोल या आइबुप्रोफेन लें।",
+          diarrhea: "🚰 दस्त — ORS लें, पानी पिएँ, डॉक्टर से संपर्क करें।",
+          acidity: "🔥 एसिडिटी — तला भोजन न खाएँ, समय पर खाएँ। रेंटेक या ईनो लें।",
+          allergy: "🤧 एलर्जी — धूल, पराग से बचें। सेटीरीज़िन लें।"
+        },
+        default: "कृपया अपना लक्षण बताइए या 'hi' कहिए।"
+      },
+      bn: {
+        greet: "হ্যালো! আমি মেডিকেয়ার 🌿 — আপনার স্বাস্থ্য সহায়ক। সাধারণ অসুখ বা প্রতিকার সম্পর্কে জিজ্ঞাসা করুন।",
+        diseases: {
+          fever: "🤒 জ্বর — বিশ্রাম নিন, জল খান, প্যারাসিটামল ৫০০মিগ্রা নিতে পারেন।",
+          cold: "🤧 সর্দি — গরম জল, বাষ্প নিন, বিশ্রাম নিন।",
+          headache: "💊 মাথাব্যথা — বিশ্রাম, জল পান করুন, প্যারাসিটামল নিন।",
+          stomach: "🥴 পেট ব্যথা — হালকা খাবার খান, তেল-মশলা এড়িয়ে চলুন।",
+          cough: "😷 কাশি — আদা-মধু, গরম জল পান করুন।",
+          sorethroat: "🗣️ গলা ব্যথা — গরম নুন জলে গার্গল করুন।",
+          bodypain: "💪 শরীর ব্যথা — বিশ্রাম নিন, প্রয়োজনে ওষুধ নিন।",
+          diarrhea: "🚰 ডায়রিয়া — ওআরএস, প্রচুর জল পান করুন।",
+          acidity: "🔥 এসিডিটি — মশলাদার খাবার এড়িয়ে চলুন, রেন্টাক বা ইনো নিন।",
+          allergy: "🤧 অ্যালার্জি — সিটিরিজিন নিন।"
+        },
+        default: "আপনার উপসর্গ লিখুন বা 'হাই' বলুন।"
+      },
+      mr: {
+        greet: "नमस्कार! मी मेडिकेअर 🌿 — तुमचा आरोग्य सहाय्यक आहे. कोणत्याही सामान्य आजाराबद्दल विचारा.",
+        diseases: {
+          fever: "🤒 ताप — विश्रांती घ्या, पाणी प्या, पॅरासिटामॉल 500mg घेऊ शकता.",
+          cold: "🤧 सर्दी — गरम पाणी, वाफ, विश्रांती. सेटिरिझिन उपयोगी ठरू शकतो.",
+          headache: "💊 डोकेदुखी — शांत जागी विश्रांती, पाणी प्या, पॅरासिटामॉल घ्या.",
+          stomach: "🥴 पोटदुखी — हलके जेवण, तेलकट अन्न टाळा. जेलुसिल किंवा डीजिन घ्या.",
+          cough: "😷 खोकला — मध-आले, गरम पाणी, विश्रांती घ्या.",
+          sorethroat: "🗣️ घशात दुखत असेल तर कोमट पाण्याने गुळण्या करा.",
+          bodypain: "💪 शरीरदुखी — विश्रांती घ्या, पॅरासिटामॉल किंवा आयब्युप्रोफेन घ्या.",
+          diarrhea: "🚰 जुलाब — ओआरएस, पाणी प्या, डॉक्टरांचा सल्ला घ्या.",
+          acidity: "🔥 अॅसिडिटी — वेळेवर खा, तेलकट पदार्थ टाळा, रॅन्टॅक किंवा ईनो घ्या.",
+          allergy: "🤧 अलर्जी — कारण टाळा, सेटिरिझिन घ्या."
+        },
+        default: "तुमचा त्रास लिहा किंवा 'hi' म्हणा."
+      }
+    };
+
+    function addMessage(text, sender) {
+      const msg = document.createElement("div");
+      msg.classList.add("msg", sender);
+      msg.textContent = text;
+      chatBox.appendChild(msg);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function botReply(userText) {
+      const text = userText.toLowerCase();
+      const langPack = replies[currentLang];
+      let response = langPack.default;
+
+      if (/hi|hello|hey|வணக்கம்|नमस्ते|হ্যালো|नमस्कार/i.test(text)) response = langPack.greet;
+      else if (/fever|temperature|காய்ச்சல்|बुखार|জ্বর|ताप/i.test(text)) response = langPack.diseases.fever;
+      else if (/cold|runny|sneeze|சளி|सर्दी|সর্দি/i.test(text)) response = langPack.diseases.cold;
+      else if (/headache|migraine|தலைவலி|सिरदर्द|মাথা/i.test(text)) response = langPack.diseases.headache;
+      else if (/stomach|abdomen|வயிறு|पोट|পেট/i.test(text)) response = langPack.diseases.stomach;
+      else if (/cough|இருமல்|खाँसी|কাশি/i.test(text)) response = langPack.diseases.cough;
+      else if (/throat|sore|தொண்டை|गला|গলা/i.test(text)) response = langPack.diseases.sorethroat;
+      else if (/pain|body ache|வலி|दुखी|ব্যথা/i.test(text)) response = langPack.diseases.bodypain;
+      else if (/diarrhea|loose motion|வயிற்றுப்போக்கு|दस्त|ডায়রিয়া/i.test(text)) response = langPack.diseases.diarrhea;
+      else if (/acid|heartburn|அமிலம்|एसिड|অম্ল/i.test(text)) response = langPack.diseases.acidity;
+      else if (/allergy|itch|sneeze|அலர்ஜி|एलर्जी|অ্যালার্জি/i.test(text)) response = langPack.diseases.allergy;
+
+      setTimeout(() => addMessage(response, "bot"), 500);
+    }
+
+    sendBtn.addEventListener("click", () => {
+      const text = userInput.value.trim();
+      if (!text) return;
+      addMessage(text, "user");
+      userInput.value = "";
+      botReply(text);
+    });
+
+    userInput.addEventListener("keypress", e => {
+      if (e.key === "Enter") sendBtn.click();
+    });
+
+    langBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        langBtns.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentLang = btn.dataset.lang;
+        chatBox.innerHTML = "";
+        addMessage(replies[currentLang].greet, "bot");
+      });
+    });
+
+    // Initial greeting
+    addMessage(replies.en.greet, "bot");
+</script>
+</body>
+</html>
